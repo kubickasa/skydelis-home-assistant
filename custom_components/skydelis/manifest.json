@@ -1,0 +1,11 @@
+{
+  "domain": "skydelis",
+  "name": "Skydelis.lt",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://skydelis.lt",
+  "iot_class": "cloud_push",
+  "requirements": [],
+  "version": "0.1.0"
+}
