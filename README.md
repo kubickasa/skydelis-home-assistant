@@ -22,3 +22,5 @@ Atidarykite /api/device-readings/view, įveskite raktą ir pasirinkite įrengin�
 - POST /api/device-readings priima rodmenį, įvykio ID ir veikimo laikotarpio suvestinę. Pakartotinai gautas įvykis pagal ID įskaitomas vieną kartą.
 - GET /api/device-readings/devices grąžina įrenginių ID.
 - GET /api/device-readings/history?device_id=ID grąžina sessions ir points.
+
+Kiekvienas naujas rodmuo taip pat perduoda `sensor_name` (Home Assistant rodomą pavadinimą) ir `entity_id` (pvz., `sensor.unas_power`). Svetainėje saugokite naujausią pavadinimą pagal paskyrą ir stabilų `device_id`. Pavyzdiniame imtuve GET /api/device-readings/device-labels grąžina įrenginius su pavadinimais.
