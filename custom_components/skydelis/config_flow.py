@@ -49,17 +49,26 @@ class SkydelisFlow(config_entries.ConfigFlow, domain=DOMAIN):
         account = self.account()
         if account is None:
             return self.async_abort(reason="account_missing")
+        power_sensors = {
+            state.entity_id: state for state in self.hass.states.async_all("sensor")
+            if state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) in {"W", "kW"}
+        }
         errors = {}
         if user_input is not None:
-            state = self.hass.states.get(user_input["power"])
-            if state is None or state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) not in {"W", "kW"}:
+            if user_input["power"] not in power_sensors:
                 errors["power"] = "wrong_unit"
             else:
                 await self.async_set_unique_id(user_input["power"])
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title=user_input["power"],
                                                data={**user_input, "account_id": account.entry_id})
-        sensor = selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor"))
+        options = [
+            {"value": state.entity_id, "label": f"{state.name} ({state.entity_id})"}
+            for state in power_sensors.values()
+        ]
+        sensor = selector.SelectSelector(selector.SelectSelectorConfig(
+            options=options, mode=selector.SelectSelectorMode.DROPDOWN, sort=True
+        ))
         schema = vol.Schema({
             vol.Required("power"): sensor,
             vol.Required("threshold", default=5.0): vol.All(vol.Coerce(float), vol.Range(min=0, max=1e9)),
