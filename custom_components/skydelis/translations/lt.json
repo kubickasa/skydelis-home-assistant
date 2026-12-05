@@ -1,1 +1,21 @@
-{"config":{"step":{"user":{"title":"Prijungti įrenginį","data":{"power":"Galios jutiklis (W arba kW)","runtime":"Šiandienos veikimo trukmės jutiklis (h arba min)","token":"Skydelis.lt API raktas"}}},"error":{"wrong_unit":"Patikrink jutiklio matavimo vienetą.","missing_token":"Įvesk raktą."},"abort":{"already_configured":"Šis galios jutiklis jau prijungtas."}}}
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Prijungti įrenginį",
+        "data": {
+          "power": "Galios jutiklis (W arba kW)",
+          "token": "Skydelis.lt API raktas",
+          "threshold": "Veikimo riba (W)"
+        }
+      }
+    },
+    "error": {
+      "wrong_unit": "Patikrink jutiklio matavimo vienetą.",
+      "missing_token": "Įvesk raktą."
+    },
+    "abort": {
+      "already_configured": "Šis galios jutiklis jau prijungtas."
+    }
+  }
+}
