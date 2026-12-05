@@ -80,7 +80,9 @@ async def async_setup_entry(hass, entry):
                 legacy = number(hass.states.get(entry.data["runtime"]), {"h": 60, "min": 1})
                 if legacy is not None:
                     row["runtime_today_min"] = legacy
-            pending.append({**row, "device_id": entry.entry_id, "event_id": uuid4().hex})
+            name = state.attributes.get("friendly_name") if state is not None else None
+            pending.append({**row, "device_id": entry.entry_id, "event_id": uuid4().hex,
+                            "entity_id": power, "sensor_name": name or power})
         if rows and (worker is None or worker.done()):
             worker = hass.async_create_task(flush())
 
