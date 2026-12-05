@@ -1,1 +1,21 @@
-{"config":{"step":{"user":{"title":"Connect device","data":{"power":"Power sensor (W or kW)","runtime":"Today's runtime sensor (h or min)","token":"Skydelis.lt API key"}}},"error":{"wrong_unit":"Check the sensor unit.","missing_token":"Enter an API key."},"abort":{"already_configured":"This power sensor is already connected."}}}
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect device",
+        "data": {
+          "power": "Power sensor (W or kW)",
+          "token": "Skydelis.lt API key",
+          "threshold": "Running power threshold (W)"
+        }
+      }
+    },
+    "error": {
+      "wrong_unit": "Check the sensor unit.",
+      "missing_token": "Enter an API key."
+    },
+    "abort": {
+      "already_configured": "This power sensor is already connected."
+    }
+  }
+}
