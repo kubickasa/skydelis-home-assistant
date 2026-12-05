@@ -1,11 +1,13 @@
 {
   "domain": "skydelis",
   "name": "Skydelis.lt",
-  "codeowners": [],
+  "codeowners": [
+    "@kubickasa"
+  ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://skydelis.lt",
+  "documentation": "https://github.com/kubickasa/skydelis-home-assistant",
   "iot_class": "cloud_push",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
