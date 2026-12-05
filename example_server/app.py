@@ -37,6 +37,8 @@ class Session(BaseModel):
 class Reading(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     device_id: str = Field(min_length=1, max_length=128)
+    entity_id: str | None = Field(default=None, max_length=255)
+    sensor_name: str | None = None
     recorded_at: AwareDatetime
     power_w: float | None
     runtime_today_min: float | None = Field(ge=0)
@@ -52,6 +54,8 @@ def db():
         CREATE TABLE IF NOT EXISTS readings (
             device_id TEXT, recorded_at TEXT, power_w REAL, runtime_today_min REAL,
             PRIMARY KEY(device_id, recorded_at));
+        CREATE TABLE IF NOT EXISTS device_labels (
+            device_id TEXT PRIMARY KEY, entity_id TEXT, sensor_name TEXT, updated REAL);
         CREATE TABLE IF NOT EXISTS events (
             device_id TEXT, event_id TEXT, kind TEXT, recorded_at TEXT,
             PRIMARY KEY(device_id,event_id));
@@ -75,6 +79,12 @@ def receive(reading: Reading):
                 return Response(status_code=204)
         conn.execute("INSERT OR IGNORE INTO readings VALUES (?,?,?,?)",
                      (device, timestamp, reading.power_w, reading.runtime_today_min))
+        if reading.entity_id and reading.sensor_name:
+            conn.execute("""INSERT INTO device_labels VALUES (?,?,?,?)
+                ON CONFLICT(device_id) DO UPDATE SET entity_id=excluded.entity_id,
+                sensor_name=excluded.sensor_name, updated=excluded.updated
+                WHERE excluded.updated >= device_labels.updated""",
+                (device, reading.entity_id, reading.sensor_name, reading.recorded_at.timestamp()))
         session = reading.session
         if session:
             status = reading.kind if reading.kind in {"off", "interrupted"} else "running"
@@ -104,6 +114,15 @@ def history(device_id: str):
 def devices():
     with closing(db()) as conn:
         return [r[0] for r in conn.execute("SELECT DISTINCT device_id FROM readings ORDER BY device_id")]
+
+
+@app.get("/api/device-readings/device-labels", dependencies=[Depends(authorize)])
+def device_labels():
+    with closing(db()) as conn:
+        return [dict(row) for row in conn.execute("""
+            SELECT DISTINCT r.device_id, l.entity_id, l.sensor_name
+            FROM readings r LEFT JOIN device_labels l ON l.device_id=r.device_id
+            ORDER BY coalesce(l.sensor_name, r.device_id), r.device_id""")]
 
 
 @app.get("/api/device-readings/view")
