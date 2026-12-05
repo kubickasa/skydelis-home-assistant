@@ -1,0 +1,36 @@
+<!doctype html><html lang="lt"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Įrenginio veikimas · Skydelis.lt</title>
+<style>body{font:16px system-ui;margin:3vw auto;padding:1rem;max-width:65rem;color:#173040}h1{font-size:2rem}input,select,button{padding:.5rem}th,td{text-align:left;padding:.6rem;border-bottom:1px solid #ccd4d8}canvas{width:100%;height:220px}section{overflow:auto}output{display:block;margin:1rem 0}</style>
+<h1>Įrenginio veikimas</h1><form><label>API raktas <input type="password" id="key" required></label> <button>Prisijungti</button></form>
+<p><label>Įrenginys <select id="device"></select></label> <button id="refresh">Atnaujinti</button></p><output role="status"></output>
+<h2>Galia (W)</h2><canvas width="1100" height="220" aria-label="Galios grafikas"></canvas><p id="range"></p>
+<h2>Veikimo laikotarpiai</h2><section><table><thead><tr><th>Pradžia</th><th>Pabaiga</th><th>Trukmė (min.)</th><th>Vid. W</th><th>Maks. W</th><th>kWh</th></tr></thead><tbody></tbody></table></section>
+<script>
+const $=s=>document.querySelector(s), date=s=>new Date(s).toLocaleString('lt-LT');
+async function get(path){
+ const r=await fetch('/api/device-readings/'+path,{headers:{Authorization:'Bearer '+$('#key').value},cache:'no-store'});
+ if(!r.ok)throw Error('HTTP '+r.status); return r.json();
+}
+function chart(points){
+ const canvas=$('canvas'), c=canvas.getContext('2d'), w=canvas.width,h=canvas.height;
+ c.clearRect(0,0,w,h); if(!points.length){$('#range').textContent='';return}
+ const first=Date.parse(points[0].recorded_at),last=Date.parse(points.at(-1).recorded_at);
+ const max=Math.max(1,...points.map(p=>p.power_w??0)); c.fillText(max.toFixed(1)+' W',2,14);c.fillText('0 W',2,h-4);
+ c.beginPath();c.strokeStyle='#167384';c.lineWidth=2;let prev=null;
+ for(const p of points){const t=Date.parse(p.recorded_at);if(p.power_w===null){prev=null;continue}
+ const x=55+(w-60)*(t-first)/Math.max(1,last-first),y=h-8-(h-24)*p.power_w/max;
+ if(prev===null||t-prev>120000)c.moveTo(x,y);else c.lineTo(x,y);prev=t;}
+ c.stroke();$('#range').textContent=date(points[0].recorded_at)+' – '+date(points.at(-1).recorded_at);
+}
+async function load(){
+ const id=$('#device').value;if(!id)return;
+ const data=await get('history?device_id='+encodeURIComponent(id));
+ const body=$('tbody');body.replaceChildren();
+ for(const s of data.sessions){const row=body.insertRow();
+ for(const v of [(s.start_known?'':'Stebima nuo ')+date(s.start),s.status==='running'?'Veikia (pask. '+date(s.last_seen)+')':(s.status==='interrupted'?'Stebėjimas nutrūko ':'')+date(s.last_seen),(s.duration_s/60).toFixed(1),s.avg_w?.toFixed(1)??'–',s.peak_w.toFixed(1),(s.energy_wh/1000).toFixed(4)])row.insertCell().textContent=v;}
+ chart(data.points);const p=data.points.at(-1);$('output').textContent=p?'Paskutinis rodmuo '+date(p.recorded_at)+' · '+(p.power_w??'–')+' W':'Rodmenų nėra';
+}
+function run(fn){return async e=>{e.preventDefault();try{await fn()}catch(err){$('output').textContent='Nepavyko gauti duomenų. '+err.message}}}
+$('form').onsubmit=run(async()=>{const ids=await get('devices');$('#device').replaceChildren(...ids.map(id=>new Option(id,id)));if(ids.length)await load();else $('output').textContent='Dar negauta rodmenų.'});
+$('#device').onchange=run(load);$('#refresh').onclick=run(load);
+</script></html>
