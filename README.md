@@ -1,27 +1,24 @@
 # Skydelis.lt · Home Assistant
-Vienas integracijos įrašas susieja vieną galios jutiklį ir to paties įrenginio šiandienos veikimo trukmės jutiklį. Kitam įrenginiui pridėkite dar vieną įrašą. Siunčiama kas minutę. Nutrūkus ryšiui praleisti galios mėginiai neatkuriami. Dienos trukmę toliau skaičiuoja Home Assistant.
+Siunčia galios rodmenis ir veikimo laikotarpius į skydelis.lt. Vienam įrenginiui pakanka vieno galios jutiklio (W arba kW).
+
+## Diegimas
+HACS → Custom repositories → https://github.com/kubickasa/skydelis-home-assistant → Integration → Download. Paleiskite Home Assistant iš naujo. Settings → Devices & services → Add integration → Skydelis.lt. Pasirinkite galios jutiklį, veikimo ribą vatais ir įrašykite svetainės API raktą. Įrenginys veikia, kai galia viršija šią ribą. Kiekvienam papildomam įrenginiui pridėkite integracijos įrašą.
+
+Esami 0.1 įrašai išsaugo įrenginio ID ir savo trukmės jutiklį. Jiems taikoma 5 W veikimo riba. Siuntimas vyksta kas minutę ir iškart pasikeitus veikimo būsenai. Vidutinė galia apskaičiuojama pagal laiką, energija integruojant paskutinę išmatuotą galią iki kito rodmens. Jei įrenginys jau veikė stebėjimo pradžioje, rodoma „Stebima nuo“. Perkrovus HA arba praradus jutiklį, ankstesnis laikotarpis pažymimas kaip nutrūkęs. Nepersiųsti įrašai saugomi lokaliai ir siunčiami iš eilės ryšiui atsikūrus.
 
 ## Serveris
-Esamame projekte įgyvendinkite POST /api/device-readings arba naudokite example_server/app.py vieniems namams. Pavyzdys naudoja Python 3.10+, FastAPI su Pydantic 2 ir SQLite. Iš example_server katalogo virtualioje aplinkoje:
+Pirmiausia atnaujinkite imtuvą. Vieniems namams skirtas FastAPI pavyzdys naudoja SQLite ir esamus v0.1 readings duomenis. Virtualioje Python 3.10+ aplinkoje, example_server kataloge:
 ```bash
 python -m pip install fastapi 'pydantic>=2,<3' uvicorn
+# Pirmam paleidimui sugeneruokite raktą ir išsaugokite jį saugiai.
 export SKYDELIS_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 export SKYDELIS_DB="$PWD/readings.sqlite3"
 uvicorn app:app --host 127.0.0.1 --port 8765
 ```
-Tą patį raktą išsaugokite slaptažodžių tvarkyklėje ir serverio paslaugos aplinkoje. Paleidžiant iš naujo naudokite jau išsaugotą raktą. Esamame HTTPS reverse proxy nukreipkite tik kelią /api/device-readings į 127.0.0.1:8765 tuo pačiu keliu ir perduokite Authorization antraštę. Keliems klientams naudokite atskirus paskyrų raktus ir duomenis susiekite su autentifikuota paskyra.
+Atnaujindami naudokite ankstesnį raktą ir duomenų bazės kelią. Per svetainės HTTPS reverse proxy nukreipkite /api/device-readings ir visus jo antrinius kelius į šį procesą, perduodami Authorization antraštę. Kelioms paskyroms raktus ir įrenginius susiekite su autentifikuotu savininku savo svetainės serveryje.
 
-## Home Assistant
-Settings → Devices & services → Helpers → Create helper. Jei neturite įrenginio veikimo būsenos, sukurkite Threshold pagal galios jutiklį su Upper limit tarp budėjimo ir darbinės galios. Sukurkite History Stats pagal veikimo būseną: State = on, Type = time, Start = {{ today_at() }}, End = {{ now() }}. Šiai funkcijai reikalinga įrašoma būsenos istorija.
-
-## Diegimas
-Vietiniam bandymui nukopijuokite custom_components/skydelis į HA konfigūracijos katalogą prie configuration.yaml išlaikydami struktūrą custom_components/skydelis. Paleiskite HA iš naujo. Per Settings → Devices & services → Add integration pasirinkite Skydelis.lt. Pasirinkite abu jutiklius ir įveskite serverio raktą.
-
-HACS → ⋮ → Custom repositories pridėkite https://github.com/kubickasa/skydelis-home-assistant ir pasirinkite Integration. Suraskite Skydelis.lt, spauskite Download, paleiskite HA iš naujo ir pridėkite integraciją. Jei anksčiau įdiegėte rankiniu būdu, HACS turi valdyti tą patį katalogą.
-
-## Patikra
-Po 1–2 minučių serverio žurnale ieškokite POST /api/device-readings ir HTTP 204. SQLite patikra:
-```sql
-SELECT * FROM readings ORDER BY rowid DESC LIMIT 10;
-```
-device_id yra HA integracijos įrašo ID. Susiekite jį su svetainėje rodomu pavadinimu. recorded_at apima laiko juostos poslinkį. Neprieinamų jutiklių reikšmės yra null. Vienam įrenginiui rodykite naujausią dienos trukmės reikšmę. 401 reiškia, kad raktai nesutampa, 404 – tikrinkite API kelią.
+## Peržiūra
+Atidarykite /api/device-readings/view, įveskite raktą ir pasirinkite įrenginį. Rodomi 100 naujausių veikimo laikotarpių ir iki 1440 paskutinių galios rodmenų. Mygtukas Atnaujinti iš naujo užklausia duomenų. Užklausos svetainės integracijai:
+- POST /api/device-readings priima rodmenį, įvykio ID ir veikimo laikotarpio suvestinę. Pakartotinai gautas įvykis pagal ID įskaitomas vieną kartą.
+- GET /api/device-readings/devices grąžina įrenginių ID.
+- GET /api/device-readings/history?device_id=ID grąžina sessions ir points.
