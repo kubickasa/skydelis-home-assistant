@@ -2,11 +2,23 @@
   "config": {
     "step": {
       "user": {
+        "title": "Prijungti paskyrą",
+        "description": "Įveskite raktą vieną kartą. Tada pasirinkite „Pridėti įrašą“ kiekvienam įrenginiui.",
+        "data": {
+          "token": "Skydelis.lt API raktas"
+        }
+      },
+      "device": {
         "title": "Prijungti įrenginį",
         "data": {
           "power": "Galios jutiklis (W arba kW)",
-          "token": "Skydelis.lt API raktas",
           "threshold": "Veikimo riba (W)"
+        }
+      },
+      "reconfigure": {
+        "title": "Pakeisti paskyros raktą",
+        "data": {
+          "token": "Skydelis.lt API raktas"
         }
       }
     },
@@ -15,7 +27,9 @@
       "missing_token": "Įvesk raktą."
     },
     "abort": {
-      "already_configured": "Šis galios jutiklis jau prijungtas."
+      "already_configured": "Šis galios jutiklis jau prijungtas.",
+      "account_missing": "Pirmiausia prijunkite paskyrą.",
+      "use_account": "Raktą keiskite paskyros įraše."
     }
   }
 }
