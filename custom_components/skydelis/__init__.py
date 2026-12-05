@@ -32,12 +32,18 @@ def number(state, scales):
 
 
 async def async_setup_entry(hass, entry):
+    if "power" not in entry.data:
+        for device in hass.config_entries.async_entries(entry.domain):
+            if "power" in device.data and device.data.get("token", "").strip() == entry.data["token"]:
+                data = dict(device.data)
+                data.pop("token")
+                hass.config_entries.async_update_entry(device, data={**data, "account_id": entry.entry_id})
+        return True
     store = Store(hass, 1, f"skydelis.{entry.entry_id}")
     saved = await store.async_load() or {}
     pending = deque(saved.get("pending", []))
     meter = Meter(entry.data.get("threshold", 5), saved)
     session = async_get_clientsession(hass)
-    headers = {"Authorization": "Bearer " + entry.data["token"].strip()}
     power = entry.data["power"]
     worker = None
     stopped = False
@@ -48,6 +54,11 @@ async def async_setup_entry(hass, entry):
     async def flush():
         while pending and not stopped:
             await store.async_save(snapshot())
+            source = (hass.config_entries.async_get_entry(entry.data["account_id"])
+                      if "account_id" in entry.data else entry)
+            if source is None or source.disabled_by is not None:
+                return
+            headers = {"Authorization": "Bearer " + source.data["token"].strip()}
             try:
                 async with session.post(URL, json=pending[0], headers=headers,
                                         timeout=10, allow_redirects=False) as response:
@@ -96,5 +107,6 @@ async def async_setup_entry(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
-    await hass.data["skydelis"].pop(entry.entry_id)()
+    if "power" in entry.data:
+        await hass.data["skydelis"].pop(entry.entry_id)()
     return True
