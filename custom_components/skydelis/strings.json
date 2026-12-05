@@ -2,11 +2,23 @@
   "config": {
     "step": {
       "user": {
+        "title": "Connect account",
+        "description": "Enter your key once. Then use Add entry for each device.",
+        "data": {
+          "token": "Skydelis.lt API key"
+        }
+      },
+      "device": {
         "title": "Connect device",
         "data": {
           "power": "Power sensor (W or kW)",
-          "token": "Skydelis.lt API key",
           "threshold": "Running power threshold (W)"
+        }
+      },
+      "reconfigure": {
+        "title": "Change account key",
+        "data": {
+          "token": "Skydelis.lt API key"
         }
       }
     },
@@ -15,7 +27,9 @@
       "missing_token": "Enter an API key."
     },
     "abort": {
-      "already_configured": "This power sensor is already connected."
+      "already_configured": "This power sensor is already connected.",
+      "account_missing": "Connect your account first.",
+      "use_account": "Change the key on the account entry."
     }
   }
 }
