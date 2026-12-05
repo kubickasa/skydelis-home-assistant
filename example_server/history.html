@@ -31,6 +31,6 @@ async function load(){
  chart(data.points);const p=data.points.at(-1);$('output').textContent=p?'Paskutinis rodmuo '+date(p.recorded_at)+' · '+(p.power_w??'–')+' W':'Rodmenų nėra';
 }
 function run(fn){return async e=>{e.preventDefault();try{await fn()}catch(err){$('output').textContent='Nepavyko gauti duomenų. '+err.message}}}
-$('form').onsubmit=run(async()=>{const ids=await get('devices');$('#device').replaceChildren(...ids.map(id=>new Option(id,id)));if(ids.length)await load();else $('output').textContent='Dar negauta rodmenų.'});
+$('form').onsubmit=run(async()=>{const devices=await get('device-labels');$('#device').replaceChildren(...devices.map(d=>new Option(d.sensor_name??d.device_id,d.device_id)));if(devices.length)await load();else $('output').textContent='Dar negauta rodmenų.'});
 $('#device').onchange=run(load);$('#refresh').onclick=run(load);
 </script></html>
