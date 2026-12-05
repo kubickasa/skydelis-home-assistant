@@ -12,10 +12,9 @@ class SkydelisFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
-            for field, units in (("power", {"W", "kW"}), ("runtime", {"h", "min"})):
-                state = self.hass.states.get(user_input[field])
-                if state is None or state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) not in units:
-                    errors[field] = "wrong_unit"
+            state = self.hass.states.get(user_input["power"])
+            if state is None or state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) not in {"W", "kW"}:
+                errors["power"] = "wrong_unit"
             if not user_input["token"].strip():
                 errors["token"] = "missing_token"
             if not errors:
@@ -25,6 +24,6 @@ class SkydelisFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         sensor = selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor"))
         password = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))
-        schema = vol.Schema({vol.Required("power"): sensor, vol.Required("runtime"): sensor,
+        schema = vol.Schema({vol.Required("power"): sensor, vol.Required("threshold", default=5.0): vol.All(vol.Coerce(float), vol.Range(min=0, max=1e9)),
                              vol.Required("token"): password})
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
